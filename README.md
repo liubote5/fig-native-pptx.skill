@@ -34,9 +34,9 @@ Most AI-to-PPT diagram converters erase text from a raster image and overlay edi
 
 | Layer | What Goes Here | How It Is Built |
 | :--- | :--- | :--- |
-| **1. Pure Native PPT Vector Layer** | Boxes, cards, dashed containers, pills, diamonds, circles, timelines, axes, gridlines, straight/orthogonal/Bezier arrows, legends, and sub/superscript formulas | Built natively via `python-pptx` shapes, connectors, and OpenXML runs (`scripts/pptx_primitives.py`) |
-| **2. Natively Generated Clean Base** *(spatial/3D scenes only)* | Empty 3D ocean/terrain/map cutaways that geometric shapes cannot construct | Generated directly as an empty backdrop (zero text, zero arrows, zero foreground objects)—never OCR-erased or inpainted from a cluttered figure |
-| **3. Atomic Transparent Sprites** | Custom physical objects (buildings, towers, ships, drones, islands, terrain peaks, icons) | Each minimal unit generated independently on solid `#FFFFFF`, then converted to a tight-cropped transparent RGBA PNG via border flood-fill (`scripts/extract_rgba_sprites.py`) |
+| **1. Pure Native PPT Vector Layer** *(abstract structure & geometry)* | Boxes, cards, dashed containers, pills, diamonds, circles, timelines, axes, gridlines, straight/orthogonal/Bezier route arrows, conflict zones, legends, sub/superscript formulas, and flat 2D road/lane geometry | Built natively via `python-pptx` shapes, connectors, and OpenXML runs (`scripts/pptx_primitives.py`) |
+| **2. Natively Generated Clean Base** *(3D / 2.5D spatial scenes only)* | Empty 3D/2.5D ocean, terrain, map, or perspective road backdrops that flat shapes cannot construct | Generated directly as an empty backdrop (zero text, zero arrows, zero foreground objects)—never OCR-erased or inpainted from a cluttered figure |
+| **3. Atomic Transparent Sprites** *(all real-world physical entities)* | Recognizable physical objects: vehicles (cars, trucks, ships, drones), infrastructure (traffic lights, RSUs, towers, buildings), terrain peaks, islands, and operators | Generated as 1–2 canonical sprites per entity type on solid `#FFFFFF`, converted to transparent RGBA PNG via border flood-fill (`scripts/extract_rgba_sprites.py`), and reused via rotation (`shape.rotation`) or horizontal flipping (`--flip-h`) |
 
 > For pure structural figures (flowcharts, framework loops, neural network architectures, solution encodings), Layer 2 and Layer 3 are skipped completely—producing **100% pure native PowerPoint vector slides**.
 
@@ -58,8 +58,10 @@ fig-native-pptx/
 ## Key Features
 
 - **Concept-to-Reference-to-PPT**: Starts directly from papers, specs, or sketches by generating clean `16:9` reference visuals for approval before atomic reconstruction (or starts directly from an existing reference image).
+- **Semantic Entity Routing & Pre-Build Table**: Routes every element by semantic type (abstract geometry -> native PPT; real-world physical entities -> transparent PNG sprites) with a mandatory 3-layer routing table and label-free recognition check before building.
+- **Canonical Sprite Reuse**: Generates 1–2 base sprites per entity type (e.g., ego vs. surrounding vehicles) and reuses them cleanly across multi-agent scenes via native PowerPoint rotation (`shape.rotation`) or horizontal mirroring (`--flip-h`).
 - **Zero Smudges / Zero Ghost Text**: Enforces clean generation of empty backdrops and isolated sprites rather than cropping or erasing from finished images.
-- **White-Fill-Safe Transparency**: `extract_rgba_sprites.py` flood-fills only from image borders so white ship hulls, roofs, cabins, and panels stay opaque while outer backgrounds become transparent.
+- **White-Fill-Safe Transparency**: `extract_rgba_sprites.py` flood-fills only from image borders so white hulls, car roofs, cabins, and panels stay opaque while outer backgrounds become transparent.
 - **Clean Typography Across PowerPoint & LibreOffice**: `pptx_primitives.py` inherits paragraph styles cleanly into multi-run formulas, supports native OpenXML subscripts/superscripts, strips default shape shadows, and expands `\n` into true paragraphs to prevent alignment drift.
 - **Smooth Native Curves**: Includes `add_curve_arrow()` for editable cubic Bezier arrows alongside straight connectors and orthogonal polylines.
 - **Visual QA Loop**: Standardizes LibreOffice + `pdftoppm` rendering so every generated slide is visually verified side-by-side against its reference figure.

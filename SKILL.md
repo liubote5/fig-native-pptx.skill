@@ -14,11 +14,12 @@ Build fully editable academic paper figures in PowerPoint (`.pptx`) end-to-end: 
 
 ## Core Decomposition Principle
 
-Before building the `.pptx`, audit the approved reference figure and classify every visual element into one of three layers:
+Before building the `.pptx`, audit the approved reference figure and classify every visual element by **semantic type** (abstract structure vs. real-world physical entity)—not by whether basic geometric shapes could roughly approximate it:
 
-1. **Pure Native PPT Layer (default for everything structural)**: All titles, subtitles, callout cards, rounded rectangles, dashed containers, pills, decision diamonds, circles, timelines, coordinate axes, gridlines, straight connectors, orthogonal polylines, smooth curved Bezier arrows, legend entries, and mathematical formulas with native subscript/superscript runs. If PowerPoint can draw it natively, do NOT render it as a raster image.
-2. **Natively Generated Clean Base Layer (only when a spatial/3D/map scene exists)**: When a figure requires a 3D cutaway, terrain, or spatial backdrop that geometric shapes cannot construct, generate a brand-new, natively empty backdrop directly with the image generation tool (using the reference only for perspective and visual style) with explicit constraints for zero text, zero labels, zero arrows, zero pins, and zero movable foreground objects. Never crop, OCR-erase, or inpaint text/objects off a cluttered finished figure, because erasing always leaves visible smudges and ghost traces. Skip this layer entirely for flowcharts, framework loops, neural network diagrams, and encoding schematics (make those 100% pure native PPT).
-3. **Independently Generated Atomic Sprite Layer (topmost draggable units)**: For every custom physical object or illustration that native PPT shapes cannot cleanly represent (such as buildings, antenna towers, ships, drones, vehicles, instruments, individual islands, or terrain peaks), generate each minimal unit individually on a pure solid `#FFFFFF` background rather than cropping it out of a finished scene. Convert each isolated sprite to a tight-cropped RGBA PNG with transparent outer background, and place it as its own independent picture shape on top of the base layer.
+1. **Pure Native PPT Layer (abstract structures, geometry & annotations)**: All titles, subtitles, callout cards, rounded rectangles, dashed containers, pills, decision diamonds, circles, timelines, coordinate axes, gridlines, straight connectors, orthogonal polylines, smooth curved Bezier trajectory/route arrows, conflict/zone highlights, legend entries, mathematical formulas with native subscript/superscript runs, and strictly flat 2D road surfaces or dashed lane markings.
+2. **Natively Generated Clean Base Layer (only when a 3D / 2.5D / spatial scene exists)**: When a figure requires a 3D/isometric cutaway, terrain, or perspective spatial backdrop (such as an offshore ocean cutaway or a 2.5D intersection roadway) that flat geometric shapes cannot construct, generate a brand-new, natively empty backdrop directly with the image generation tool (using the reference only for perspective and visual style) with explicit constraints for zero text, zero labels, zero arrows, zero pins, and zero movable foreground objects. Never crop, OCR-erase, or inpaint text/objects off a cluttered finished figure, because erasing always leaves visible smudges and ghost traces. Skip this layer entirely for flowcharts, framework loops, neural network diagrams, encoding schematics, and strictly flat 2D top-down layouts.
+3. **Independently Generated Atomic Sprite Layer (all recognizable real-world physical entities)**: Every recognizable real-world physical object—vehicles (cars, trucks, ships, drones), infrastructure (traffic lights, roadside RSUs, radar/antenna towers, buildings), natural features (islands, mountain peaks, trees), or human operators—MUST be generated individually as a clean illustration on pure solid `#FFFFFF`, converted to a tight-cropped transparent RGBA PNG, and placed as an independent draggable picture shape on top of the base layer.
+   - **Label-Free Recognition Check**: Ask *"If all text labels were removed, would a reader immediately recognize this physical object?"* If approximating it with simple PPT boxes would rely on a text label to tell the reader what it is, it MUST be generated as an atomic transparent PNG sprite.
 
 ## Workflow
 
@@ -31,19 +32,24 @@ When starting from a paper draft, design document, text prompt, or rough sketch 
 3. **Generate Reference Draft(s)**: Use image generation (`16:9`, crisp academic vector illustration style, pure `#FFFFFF` background, high-contrast readable labels, exact verified English or target-language text) to produce the full visual blueprint.
 4. **Confirm Layout Before Atomic Rebuild**: Show the generated reference image(s) to the user and verify layout, wording, symbols, and style. Revise the reference if needed; only proceed to Step 1 once the reference composition is locked.
 
-### Step 1: Atomic Inventory
+### Step 1: Mandatory 3-Layer Element Routing Table
 
-Inspect the locked reference image and write a brief layer inventory before building:
+Before generating any images or writing `python-pptx` code, inspect the locked reference image and write an explicit **3-Layer Element Routing Table** listing every minimal visual unit, its assigned layer, and its build/reuse plan:
 
-- List the **Clean Base Layer** (none for pure vector diagrams, or exact minimal empty spatial backdrop to generate from scratch).
-- List every **Atomic Sprite** (each physical object/icon to generate individually on `#FFFFFF` and convert to a transparent PNG).
-- List every **Native PPT Group** (containers, nodes, straight/orthogonal/curved arrows, markers, legends, textboxes).
+| Element | Assigned Layer | Build / Reuse Plan |
+| :--- | :--- | :--- |
+| e.g., 2.5D intersection road & crosswalks (or flat 2D road) | Layer 1 (Clean Base) or Layer 2 (Native 2D) | Generate empty 2.5D intersection with zero cars/arrows/text (or native dark-gray rects + white dashed lanes for pure 2D) |
+| e.g., Vehicle trajectories, conflict circle, phase badges, labels | Layer 2 (Pure Native PPT) | Native `add_arrow`, `add_curve_arrow`, `add_box`, `add_textbox` |
+| e.g., Ego vehicle, surrounding cars, traffic lights, roadside RSU | Layer 3 (Atomic PNG Sprites) | Generate 1–2 canonical sprites per object type on `#FFFFFF` -> RGBA PNG; reuse via rotation (`shape.rotation`) or `--flip-h` |
 
-### Step 2: Generate Clean Base and Atomic Sprites
+Verify every physical entity in the table passes the **Label-Free Recognition Check** before proceeding to Step 2.
 
-- For a spatial/3D base, generate a clean empty backdrop directly with zero text, zero arrows, zero markers, and zero foreground objects.
-- For each atomic sprite, generate an isolated single-object illustration matching the figure's line weight and color palette, centered with generous margin on a pure solid `#FFFFFF` background with no water, no ground shadow, and no text.
-- Run `scripts/extract_rgba_sprites.py` on each generated sprite (and the outer border of the 3D base if needed) to flood-fill remove only the exterior white background while preserving interior white fills (such as ship hulls, roofs, or white panels), anti-alias 1-pixel edges, and tight-crop to RGBA PNG:
+### Step 2: Generate Clean Base and Reusable Atomic Sprites
+
+- For a spatial/3D/2.5D base, generate a clean empty backdrop directly with zero text, zero arrows, zero markers, and zero foreground objects.
+- For each physical entity type, generate an isolated single-object illustration matching the figure's perspective, line weight, and color palette, centered with generous margin on a pure solid `#FFFFFF` background with no water, no ground shadow, and no text.
+- **Canonical Sprite Reuse (avoid over-generating)**: When multiple instances of the same entity appear (e.g., 6–10 vehicles at an intersection or a fleet of drones), generate only **1–2 canonical base sprites** (such as distinct color variants for ego vs. surrounding vehicles, or 1–2 primary orientations). Reuse them cleanly across the slide via PowerPoint's native rotation (`pic.rotation = angle` for top-down views) or horizontal mirroring (`--flip-h` for side/isometric views).
+- Run `scripts/extract_rgba_sprites.py` on each generated sprite (and the outer border of the 3D base if needed) to flood-fill remove only the exterior white background while preserving interior white fills (such as ship hulls, car roofs, or white panels), anti-alias 1-pixel edges, and tight-crop to RGBA PNG:
 
 ```bash
 python3 scripts/extract_rgba_sprites.py input.jpg output_sprite.png --white-thresh 242 --pad 4
