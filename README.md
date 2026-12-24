@@ -1,8 +1,28 @@
 # fig-native-pptx
 
-**Atomic visual decomposition for building 100% editable, publication-grade academic figures in PowerPoint (`.pptx`).**
+**End-to-end academic figure generation & atomic visual decomposition for building 100% editable, publication-grade PowerPoint (`.pptx`) diagrams.**
 
-An Agent Skill that turns reference figures, system diagrams, technical roadmaps, and architecture schematics into fully editable PowerPoint slides—where every box, card, container, arrow, curve, label, and graphic sprite can be independently selected, dragged, resized, and recolored in Microsoft PowerPoint or Visio.
+An Agent Skill that takes you all the way from a paper draft, design note, or rough sketch—first generating and locking a publication-grade reference visual, then rebuilding it into fully editable PowerPoint slides where every box, card, container, arrow, curve, label, and graphic sprite can be independently selected, dragged, resized, and recolored in Microsoft PowerPoint or Visio.
+
+---
+
+## End-to-End Workflow
+
+```text
+Paper / Notes / Rough Sketch
+        │
+        ▼  Step 0 (skip if reference image already exists)
+Generate 16:9 Reference Blueprint(s) & Lock Layout with User
+        │
+        ▼  Step 1–2: Atomic Visual Decomposition
+  ┌─────┴──────────────────────┬──────────────────────────┐
+  ▼                            ▼                          ▼
+Pure Native PPT Vectors    Clean Empty Base Layer     Isolated Atomic Sprites
+(boxes, arrows, curves,    (natively generated,       (each unit on #FFFFFF ->
+ diamonds, sub/sup math)    zero text/objects)         flood-fill RGBA PNG)
+  └─────┬──────────────────────┴──────────────────────────┘
+        ▼  Step 3–5: Assemble PPTX -> LibreOffice Visual QA -> Deliver
+```
 
 ---
 
@@ -26,7 +46,7 @@ Most AI-to-PPT diagram converters erase text from a raster image and overlay edi
 
 ```text
 fig-native-pptx/
-├── SKILL.md                          # Agent Skill definition & 5-step workflow
+├── SKILL.md                          # Agent Skill definition & end-to-end workflow
 ├── README.md                         # Project documentation
 └── scripts/
     ├── pptx_primitives.py            # Native python-pptx shapes, Bezier arrows & sub/superscript text
@@ -37,6 +57,7 @@ fig-native-pptx/
 
 ## Key Features
 
+- **Concept-to-Reference-to-PPT**: Starts directly from papers, specs, or sketches by generating clean `16:9` reference visuals for approval before atomic reconstruction (or starts directly from an existing reference image).
 - **Zero Smudges / Zero Ghost Text**: Enforces clean generation of empty backdrops and isolated sprites rather than cropping or erasing from finished images.
 - **White-Fill-Safe Transparency**: `extract_rgba_sprites.py` flood-fills only from image borders so white ship hulls, roofs, cabins, and panels stay opaque while outer backgrounds become transparent.
 - **Clean Typography Across PowerPoint & LibreOffice**: `pptx_primitives.py` inherits paragraph styles cleanly into multi-run formulas, supports native OpenXML subscripts/superscripts, strips default shape shadows, and expands `\n` into true paragraphs to prevent alignment drift.
@@ -83,7 +104,8 @@ prs.save("figure_editable.pptx")
 
 Copy or import this repository (containing `SKILL.md` and `scripts/`) into your AI coding/assistant skill directory, then prompt:
 
-> *"Use `fig-native-pptx` to replicate this reference architecture figure as a fully editable PowerPoint file where every box, arrow, and icon can be dragged independently."*
+- **From scratch**: *"Use `fig-native-pptx` to design a system overview figure from my paper draft, show me the reference visual first, and then build it as a fully editable PowerPoint file."*
+- **From a reference image**: *"Use `fig-native-pptx` to replicate this reference architecture figure as a fully editable PowerPoint file where every box, arrow, and icon can be dragged independently."*
 
 ---
 
